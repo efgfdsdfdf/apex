@@ -70,12 +70,12 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 
 // Backend API URL
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = window.ENV?.VITE_API_BASE_URL || '/api';
 
 // ============================================
 // FIREBASE LOGIN FUNCTION
 // ============================================
-async function firebaseLogin(){
+async function firebaseLogin(){ 
   try {
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value.trim();

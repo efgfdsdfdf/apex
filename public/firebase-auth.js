@@ -15,8 +15,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 
-// Backend server URL (change this to your deployed server)
-const API_BASE_URL = 'http://localhost:5001/api';
+// Backend server URL (deployed server uses relative API path)
+const API_BASE_URL = window.ENV?.VITE_API_BASE_URL || '/api';
 
 // ============================================
 // HELPER: Send Notification to Backend
