@@ -27,8 +27,8 @@ async function initClient() {
     let url = window.ENV?.VITE_SUPABASE_URL;
     let key = window.ENV?.VITE_SUPABASE_ANON_KEY;
 
-    // Always fetch config from server to ensure we have latest (especially for ADMIN_EMAIL)
-    if (!window.ENV) {
+    // Fetch config from server if we do not have a Supabase URL or key yet.
+    if (!url || !key) {
       console.log('📡 Fetching latest config from /api/env...');
       try {
         const resp = await fetch(`/api/env?t=${Date.now()}`);
@@ -37,13 +37,12 @@ async function initClient() {
           url = window.ENV.VITE_SUPABASE_URL;
           key = window.ENV.VITE_SUPABASE_ANON_KEY;
           console.log('✅ Config loaded from server');
+        } else {
+          console.warn('⚠️ /api/env returned status', resp.status);
         }
       } catch (e) {
         console.warn('⚠️ Could not fetch config:', e);
       }
-    } else {
-      url = window.ENV.VITE_SUPABASE_URL;
-      key = window.ENV.VITE_SUPABASE_ANON_KEY;
     }
 
     if (url && key && !url.includes('YOUR_SUPABASE')) {
