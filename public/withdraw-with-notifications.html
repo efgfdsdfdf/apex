@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Withdraw | Apex Wealth Pro</title>
+
+<style>
+body{
+    margin:0;
+    font-family: Inter, Arial, sans-serif;
+    background: radial-gradient(circle at top, #0b1220, #05070a);
+    color:white;
+}
+
+.container{
+    max-width:600px;
+    margin:auto;
+    padding:20px;
+}
+
+.card{
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(16px);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px;
+    padding:20px;
+    margin-bottom:20px;
+}
+
+h2{
+    margin-bottom:5px;
+}
+
+small{
+    color:#9ca3af;
+}
+
+input, select{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border-radius:10px;
+    border:none;
+    background:#111827;
+    color:white;
+    outline:none;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:12px;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:hover{
+    transform:scale(1.02);
+}
+
+.green{background:#22c55e;}
+.red{background:#ef4444;}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+}
+
+@media(min-width:768px){
+    .grid{
+        grid-template-columns:1fr 1fr;
+    }
+}
+
+.loader{
+    display:none;
+    width:40px;
+    height:40px;
+    margin:15px auto;
+    border:5px solid #333;
+    border-top:5px solid #22c55e;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    100%{transform:rotate(360deg);}
+}
+
+.history-item{
+    background:#111827;
+    padding:10px;
+    border-radius:10px;
+    margin-top:8px;
+    font-size:13px;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="card">
+<h2>Withdraw Funds</h2>
+<small>Minimum withdrawal: $5,000</small>
+</div>
+
+<!-- BANK SECTION -->
+<div class="card">
+<h3>Bank Transfer</h3>
+
+<input placeholder="Account Name" id="name">
+<input placeholder="Account Number / IBAN" id="iban">
+
+<select id="bank">
+<option>Select Bank (Global)</option>
+
+<optgroup label="🇺🇸 United States Banks">
+<option>JPMorgan Chase</option>
+<option>Bank of America</option>
+<option>Wells Fargo</option>
+<option>CitiBank</option>
+<option>Capital One</option>
+<option>Goldman Sachs</option>
+<option>PNC Bank</option>
+<option>US Bank</option>
+<option>TD Bank USA</option>
+<option>Truist Bank</option>
+</optgroup>
+
+<optgroup label="🇨🇦 Canada Banks">
+<option>RBC Royal Bank</option>
+<option>TD Canada Trust</option>
+<option>Scotiabank</option>
+<option>Bank of Montreal (BMO)</option>
+<option>CIBC</option>
+<option>National Bank of Canada</option>
+<option>HSBC Canada</option>
+<option>Tangerine</option>
+<option>Laurentian Bank</option>
+<option>Desjardins</option>
+</optgroup>
+
+<optgroup label="🇬🇧 United Kingdom Banks">
+<option>HSBC UK</option>
+<option>Barclays</option>
+<option>Lloyds Bank</option>
+<option>NatWest</option>
+<option>Revolut</option>
+<option>Monzo</option>
+<option>Starling Bank</option>
+<option>Santander UK</option>
+<option>TSB Bank</option>
+<option>Metro Bank</option>
+</optgroup>
+
+<optgroup label="🇦🇺 Australia Banks">
+<option>Commonwealth Bank</option>
+<option>ANZ Bank</option>
+<option>Westpac</option>
+<option>NAB</option>
+<option>Bendigo Bank</option>
+<option>Macquarie Bank</option>
+<option>ING Australia</option>
+<option>Bankwest</option>
+<option>Suncorp Bank</option>
+<option>ME Bank</option>
+</optgroup>
+
+</select>
+
+<input type="number" placeholder="Amount" id="bankAmount">
+
+<button class="green" onclick="withdrawBank()">Withdraw via Bank</button>
+</div>
+
+<!-- CRYPTO SECTION -->
+<div class="card">
+<h3>Crypto Withdrawal</h3>
+
+<input id="btc" value="1De44bpURaK4zM2ekRW3CpuhkT2L1jZzsC">
+
+<select id="network">
+<option>Bitcoin (BTC)</option>
+<option>Ethereum (ETH)</option>
+<option>Binance Smart Chain (BSC)</option>
+<option>TRON (TRC20)</option>
+<option>Solana (SOL)</option>
+<option>Polygon (MATIC)</option>
+</select>
+
+<input type="number" placeholder="Amount" id="btcAmount">
+
+<button class="red" onclick="withdrawBTC()">Withdraw Crypto</button>
+</div>
+
+<!-- LOADER -->
+<div class="loader" id="loader"></div>
+<p id="timer" style="text-align:center;"></p>
+
+<!-- HISTORY -->
+<div class="card">
+<h3>Withdrawal History</h3>
+<div id="historyList"></div>
+</div>
+
+</div>
+
+<script>
+
+let user = JSON.parse(localStorage.getItem("currentUser"));
+if(!user){
+    window.location = "login.html";
+}
+
+function submit(amount,type){
+
+    if(!amount || amount < 5000){
+        alert("Minimum withdrawal is $5,000");
+        return;
+    }
+
+    if(amount > user.balance){
+        alert("Insufficient balance");
+        return;
+    }
+
+    let t = 60;
+    let timer = document.getElementById("timer");
+    document.getElementById("loader").style.display = "block";
+
+    let x = setInterval(()=>{
+
+        timer.innerText = "Processing request... " + t + "s";
+        t--;
+
+        if(t <= 0){
+            clearInterval(x);
+
+            document.getElementById("loader").style.display = "none";
+            timer.innerText = "Completed ✔";
+
+            user.balance -= amount;
+            localStorage.setItem("currentUser", JSON.stringify(user));
+
+            let history = JSON.parse(localStorage.getItem("history")) || [];
+            history.push({
+                amount,
+                type,
+                network: document.getElementById("network")?.value || "bank",
+                status:"pending",
+                date:new Date().toLocaleString()
+            });
+
+            localStorage.setItem("history", JSON.stringify(history));
+
+            // SEND WITHDRAWAL NOTIFICATION
+            sendWithdrawalNotification(amount, type);
+
+            load();
+        }
+
+    },1000);
+}
+
+function withdrawBank(){
+    submit(Number(bankAmount.value),"bank");
+}
+
+function withdrawBTC(){
+    submit(Number(btcAmount.value),"crypto");
+}
+
+function load(){
+    let data = JSON.parse(localStorage.getItem("history")) || [];
+    let list = document.getElementById("historyList");
+
+    list.innerHTML = "";
+
+    data.slice().reverse().forEach(d=>{
+        list.innerHTML += `
+        <div class="history-item">
+            💰 $${d.amount} <br>
+            🔄 ${d.type.toUpperCase()} (${d.network || "N/A"}) <br>
+            🟡 ${d.status} <br>
+            🕒 ${d.date}
+        </div>`;
+    });
+}
+
+// SEND WITHDRAWAL NOTIFICATION
+async function sendWithdrawalNotification(amount, withdrawalType) {
+  try {
+    const apiBase = window.ENV?.VITE_API_BASE_URL || '/api';
+    const response = await fetch(`${apiBase}/payments/withdrawal-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: user.email,
+        name: user.name,
+        amount: amount,
+        withdrawalType: withdrawalType === 'bank' ? 'Bank Transfer' : 'Cryptocurrency',
+        status: 'Pending',
+        timestamp: new Date().toLocaleString()
+      })
+    });
+
+    const result = await response.json();
+    console.log('✅ Withdrawal notification sent:', result);
+  } catch (error) {
+    console.error('⚠️ Could not send notification (backend may not be running):', error);
+  }
+}
+
+load();
+
+</script>
+
+</body>
+</html>

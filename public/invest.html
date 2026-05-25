@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | Apex Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body {
+  background: radial-gradient(circle at top, #111827, #05070a);
+  font-family: Arial;
+}
+
+.nav-link {
+  transition: all 0.3s ease;
+}
+
+.nav-link:hover {
+  color: #fbbf24;
+  transform: translateX(4px);
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+  border: 1px solid #374151;
+}
+
+.plan-card {
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.plan-card:hover {
+  transform: translateY(-4px);
+  border-color: #fbbf24;
+}
+</style>
+</head>
+
+<body class="text-white">
+
+<!-- NAVBAR -->
+<nav class="bg-gray-900 border-b border-gray-800 p-4">
+  <div class="max-w-7xl mx-auto flex justify-between items-center">
+    <h1 class="text-2xl font-bold text-amber-400">Apex Wealth</h1>
+    <div class="flex gap-4 items-center">
+      <a href="admin/index.html" id="adminBtn" class="nav-link text-amber-500 font-bold hidden border-r border-gray-700 pr-4 mr-2">Admin Panel</a>
+      <a href="portfolio.html" class="nav-link text-gray-300 hover:text-amber-400">Portfolio</a>
+      <a href="analytics.html" class="nav-link text-gray-300 hover:text-amber-400">Analytics</a>
+      <a href="settings.html" class="nav-link text-gray-300 hover:text-amber-400">Settings</a>
+      <button onclick="logout()" class="nav-link text-gray-300 hover:text-amber-400">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="max-w-7xl mx-auto p-4 md:p-8">
+
+  <!-- WELCOME SECTION -->
+  <div class="mb-8">
+    <h2 class="text-3xl font-bold mb-2">Welcome, <span id="userName">User</span>! 👋</h2>
+    <p class="text-gray-400">Manage your investments and track your wealth growth</p>
+  </div>
+
+  <!-- STATS CARDS -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    
+    <!-- BALANCE CARD -->
+    <div class="stat-card p-6 rounded-xl">
+      <p class="text-gray-400 text-sm mb-2">Total Balance</p>
+      <h3 class="text-3xl font-bold text-amber-400 mb-2">$<span id="balance">0.00</span></h3>
+      <p class="text-gray-500 text-xs">Available for investment</p>
+    </div>
+
+    <!-- INVESTED CARD -->
+    <div class="stat-card p-6 rounded-xl">
+      <p class="text-gray-400 text-sm mb-2">Total Invested</p>
+      <h3 class="text-3xl font-bold text-green-400 mb-2">$<span id="invested">0.00</span></h3>
+      <p class="text-gray-500 text-xs">Active investments</p>
+    </div>
+
+    <!-- GROWTH CARD -->
+    <div class="stat-card p-6 rounded-xl">
+      <p class="text-gray-400 text-sm mb-2">Total Growth</p>
+      <h3 class="text-3xl font-bold text-blue-400 mb-2">$<span id="growth">0.00</span></h3>
+      <p class="text-gray-500 text-xs">Earnings from investments</p>
+    </div>
+
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+    <a href="deposit.html" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-6 rounded-lg text-center transition">
+      💰 Deposit Funds
+    </a>
+    <a href="withdraw.html" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-6 rounded-lg text-center transition">
+      🏦 Withdraw Funds
+    </a>
+  </div>
+
+  <!-- INVESTMENT PLANS -->
+  <div class="mb-8">
+    <h3 class="text-2xl font-bold mb-6">Choose an Investment Plan</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- STANDARD PLAN -->
+      <div class="plan-card bg-gray-900 border border-gray-700 p-6 rounded-xl">
+        <h4 class="text-xl font-bold mb-2">Standard Plan</h4>
+        <p class="text-gray-400 text-sm mb-4">For beginners</p>
+        <div class="mb-4">
+          <p class="text-amber-400 font-bold text-lg">Min: $200 | Max: $999</p>
+          <p class="text-gray-500 text-sm mt-2">Weekly: 8% | Monthly: 35%</p>
+        </div>
+        <button onclick="investPlan('standard')" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold py-2 rounded-lg transition">
+          Invest Now
+        </button>
+      </div>
+
+      <!-- PREMIUM PLAN -->
+      <div class="plan-card bg-gray-900 border border-gray-700 p-6 rounded-xl">
+        <h4 class="text-xl font-bold mb-2">Premium Plan</h4>
+        <p class="text-gray-400 text-sm mb-4">For experienced investors</p>
+        <div class="mb-4">
+          <p class="text-amber-400 font-bold text-lg">Min: $1000 | Max: $4999</p>
+          <p class="text-gray-500 text-sm mt-2">Weekly: 10% | Monthly: 45%</p>
+        </div>
+        <button onclick="investPlan('premium')" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold py-2 rounded-lg transition">
+          Invest Now
+        </button>
+      </div>
+
+      <!-- ELITE PLAN -->
+      <div class="plan-card bg-gray-900 border border-gray-700 p-6 rounded-xl">
+        <h4 class="text-xl font-bold mb-2">Elite Plan</h4>
+        <p class="text-gray-400 text-sm mb-4">For high-value investors</p>
+        <div class="mb-4">
+          <p class="text-amber-400 font-bold text-lg">Min: $5000 | Max: Unlimited</p>
+          <p class="text-gray-500 text-sm mt-2">Weekly: 12% | Monthly: 50%</p>
+        </div>
+        <button onclick="investPlan('elite')" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold py-2 rounded-lg transition">
+          Invest Now
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- INVESTMENT INPUT MODAL -->
+  <div id="investModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-900 p-6 rounded-xl max-w-sm w-full border border-gray-700">
+      <h3 class="text-xl font-bold mb-4">Enter Investment Amount</h3>
+      <input id="investAmount" type="number" placeholder="Amount in USD" class="w-full p-3 mb-4 bg-gray-800 rounded-lg outline-none border border-transparent focus:border-amber-400 text-white">
+      <div class="flex gap-3">
+        <button onclick="confirmInvestment()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-bold py-2 rounded-lg transition">
+          Confirm
+        </button>
+        <button onclick="closeInvestModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-lg transition">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+let currentUser = null;
+let userProfile = null;
+let currentPlan = null;
+
+// Initialize page
+async function initPage() {
+  try {
+    console.log('🔍 Checking authentication status...');
+    const isAuth = await supabaseAuth.isAuthenticated();
+    if (!isAuth) {
+      console.warn("🚫 Not authenticated. Redirecting to login...");
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get current user
+    console.log('👤 Fetching current user...');
+    const user = await supabaseAuth.getCurrentUser();
+    if (!user) {
+      console.error("❌ No user found after auth check. Redirecting...");
+      window.location.href = "login.html";
+      return;
+    }
+    console.log('✅ User found:', user.email);
+
+    // Get user profile
+    console.log('📊 Fetching user profile for:', user.id);
+    userProfile = await supabaseAuth.getUserProfile(user.id);
+    console.log('✅ Profile loaded:', userProfile);
+    
+    currentUser = user;
+
+    // Update UI
+    console.log('🖥️ Updating UI...');
+    document.getElementById("userName").textContent = userProfile.full_name || "User";
+    updateStats();
+
+    // Ensure client and config are ready
+    console.log('⚙️ Ensuring config is ready...');
+    const client = await supabaseAuth.getClient();
+    
+    const adminEmails = window.ENV?.ADMIN_EMAILS || [];
+    const currentUserEmail = user.email.toLowerCase().trim();
+    
+    console.log('--- ADMIN CHECK DEBUG ---');
+    console.log('Logged in as:', currentUserEmail);
+    console.log('Allowed Admins:', adminEmails.map(e => e.toLowerCase().trim()));
+    
+    const isAuthorized = adminEmails.some(email => email.toLowerCase().trim() === currentUserEmail);
+    console.log('Authorization Result:', isAuthorized);
+    console.log('--- END DEBUG ---');
+    
+    if (isAuthorized) {
+      console.log('👑 Admin detected! Showing button.');
+      const adminBtn = document.getElementById('adminBtn');
+      if (adminBtn) adminBtn.classList.remove('hidden');
+    }
+
+    // Set up auto-growth simulation (every 4 seconds, increase balance by 0.06% of invested amount)
+    setInterval(() => {
+      if (userProfile.invested > 0) {
+        userProfile.growth += userProfile.invested * 0.0006;
+        updateStats();
+        saveProfile();
+      }
+    }, 4000);
+
+    console.log('🚀 Dashboard ready!');
+
+  } catch (err) {
+    console.error("🛑 CRITICAL INIT ERROR:", err);
+    window.location.href = "login.html";
+  }
+}
+
+function updateStats() {
+  document.getElementById("balance").textContent = userProfile.balance.toFixed(2);
+  document.getElementById("invested").textContent = userProfile.invested.toFixed(2);
+  document.getElementById("growth").textContent = userProfile.growth.toFixed(2);
+}
+
+async function saveProfile() {
+  try {
+    await supabaseAuth.updateUserProfile(currentUser.id, {
+      balance: userProfile.balance,
+      invested: userProfile.invested,
+      growth: userProfile.growth,
+    });
+  } catch (err) {
+    console.error("Save error:", err);
+  }
+}
+
+function investPlan(planType) {
+  currentPlan = planType;
+  document.getElementById("investModal").classList.remove("hidden");
+}
+
+function closeInvestModal() {
+  document.getElementById("investModal").classList.add("hidden");
+  document.getElementById("investAmount").value = "";
+  currentPlan = null;
+}
+
+async function confirmInvestment() {
+  try {
+    const amount = parseFloat(document.getElementById("investAmount").value);
+
+    if (!amount || amount <= 0) {
+      alert("Please enter a valid amount");
+      return;
+    }
+
+    // Plan limits
+    const limits = {
+      standard: { min: 200, max: 999 },
+      premium: { min: 1000, max: 4999 },
+      elite: { min: 5000, max: Infinity }
+    };
+
+    const limit = limits[currentPlan];
+    if (amount < limit.min || amount > limit.max) {
+      alert(`${currentPlan} plan requires $${limit.min} - $${limit.max}`);
+      return;
+    }
+
+    if (amount > userProfile.balance) {
+      alert("Insufficient balance");
+      return;
+    }
+
+    // Deduct from balance and add to invested
+    userProfile.balance -= amount;
+    userProfile.invested += amount;
+
+    // Create transaction record
+    await supabaseAuth.createInvestment(currentUser.id, currentPlan, amount);
+    await supabaseAuth.createTransaction(currentUser.id, 'investment', amount, {
+      plan_type: currentPlan
+    });
+
+    // Save profile
+    await saveProfile();
+    updateStats();
+
+    alert(`Investment of $${amount} in ${currentPlan} plan successful! ✅`);
+    closeInvestModal();
+
+  } catch (err) {
+    console.error("Investment error:", err);
+    alert("Investment failed. Try again.");
+  }
+}
+
+async function logout() {
+  try {
+    await supabaseAuth.signOut();
+    window.location.href = "login.html";
+  } catch (err) {
+    console.error("Logout error:", err);
+    alert("Logout failed");
+  }
+}
+
+// Initialize on page load
+window.addEventListener("load", initPage);
+</script>
+
+</body>
+</html>

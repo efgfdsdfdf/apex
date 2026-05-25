@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deposit Funds | Apex Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-4 md:p-8">
+
+<div class="max-w-2xl mx-auto">
+
+  <!-- HEADER -->
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-3xl font-bold text-amber-400">Deposit Funds</h1>
+    <a href="invest.html" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg">
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- DEPOSIT FORM -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-6">
+    <h2 class="text-2xl font-bold mb-6">Add Funds to Your Account</h2>
+
+    <!-- DEPOSIT AMOUNT -->
+    <div class="mb-6">
+      <label class="block text-gray-400 text-sm mb-2">Deposit Amount (USD)</label>
+      <div class="flex gap-2">
+        <input id="depositAmount" type="number" placeholder="Enter amount" min="1" step="0.01"
+          class="flex-1 p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+        <span class="text-2xl font-bold text-amber-400 flex items-center">$</span>
+      </div>
+      <p class="text-gray-500 text-xs mt-2">Minimum deposit: $10 | Maximum: $5,000</p>
+    </div>
+
+    <!-- PAYMENT METHOD -->
+    <div class="mb-6">
+      <label class="block text-gray-400 text-sm mb-2">Payment Method</label>
+      <select id="paymentMethod" class="w-full p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+        <option value="">Select a payment method</option>
+        <option value="credit_card">Credit Card</option>
+        <option value="debit_card">Debit Card</option>
+        <option value="bank_transfer">Bank Transfer</option>
+        <option value="crypto">Cryptocurrency</option>
+      </select>
+    </div>
+
+    <!-- PAYMENT DETAILS -->
+    <div id="paymentDetails" class="mb-6 hidden">
+      <label class="block text-gray-400 text-sm mb-2">Payment Details</label>
+      <input id="paymentInfo" type="text" placeholder="Enter payment information"
+        class="w-full p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+    </div>
+
+    <!-- ERROR MESSAGE -->
+    <div id="errorMessage" class="hidden mb-4 p-3 bg-red-900 border border-red-700 rounded-lg text-red-200 text-sm"></div>
+
+    <!-- DEPOSIT BUTTON -->
+    <button onclick="processDeposit()"
+      class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-lg transition" id="depositBtn">
+      Confirm Deposit
+    </button>
+  </div>
+
+  <!-- DEPOSIT INFO -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+    <h2 class="text-2xl font-bold mb-4">Deposit Information</h2>
+    <div class="space-y-3 text-gray-400 text-sm">
+      <p>✓ Deposits are processed instantly</p>
+      <p>✓ All transactions are secure and encrypted</p>
+      <p>✓ No hidden fees or charges</p>
+      <p>✓ Your funds are available immediately</p>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+let currentUser = null;
+let userProfile = null;
+
+async function initPage() {
+  try {
+    // Check authentication
+    const isAuth = await supabaseAuth.isAuthenticated();
+    if (!isAuth) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get current user
+    const user = await supabaseAuth.getCurrentUser();
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get user profile
+    userProfile = await supabaseAuth.getUserProfile(user.id);
+    currentUser = user;
+
+  } catch (err) {
+    console.error("Init error:", err);
+    window.location.href = "login.html";
+  }
+}
+
+// Show/hide payment details based on selected method
+document.getElementById("paymentMethod").addEventListener("change", function() {
+  const detailsDiv = document.getElementById("paymentDetails");
+  if (this.value) {
+    detailsDiv.classList.remove("hidden");
+  } else {
+    detailsDiv.classList.add("hidden");
+  }
+});
+
+async function processDeposit() {
+  try {
+    const amount = parseFloat(document.getElementById("depositAmount").value);
+    const paymentMethod = document.getElementById("paymentMethod").value;
+    const errorDiv = document.getElementById("errorMessage");
+    const depositBtn = document.getElementById("depositBtn");
+
+    errorDiv.classList.add("hidden");
+
+    // Validation
+    if (!amount || amount <= 0) {
+      showError("Please enter a valid amount");
+      return;
+    }
+
+    if (amount < 10) {
+      showError("Minimum deposit is $10");
+      return;
+    }
+
+    if (amount > 5000) {
+      showError("Maximum deposit is $5,000");
+      return;
+    }
+
+    if (!paymentMethod) {
+      showError("Please select a payment method");
+      return;
+    }
+
+    // Disable button during processing
+    depositBtn.disabled = true;
+    depositBtn.textContent = "Processing...";
+
+    // Simulate payment processing (in real app, this would call a payment gateway)
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Update user balance
+    const newBalance = userProfile.balance + amount;
+    await supabaseAuth.updateBalance(currentUser.id, newBalance);
+
+    // Create transaction record
+    await supabaseAuth.createTransaction(currentUser.id, 'deposit', amount, {
+      payment_method: paymentMethod,
+      status: 'completed'
+    });
+
+    // Update local profile
+    userProfile.balance = newBalance;
+
+    // Show success and redirect
+    alert(`Deposit of $${amount.toFixed(2)} successful! ✅`);
+    window.location.href = "invest.html";
+
+  } catch (err) {
+    console.error("Deposit error:", err);
+    showError("Deposit failed: " + err.message);
+    document.getElementById("depositBtn").disabled = false;
+    document.getElementById("depositBtn").textContent = "Confirm Deposit";
+  }
+}
+
+function showError(message) {
+  const errorDiv = document.getElementById("errorMessage");
+  errorDiv.textContent = message;
+  errorDiv.classList.remove("hidden");
+}
+
+window.addEventListener("load", initPage);
+</script>
+
+</body>
+</html>

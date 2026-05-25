@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Withdraw Funds | Apex Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-4 md:p-8">
+
+<div class="max-w-2xl mx-auto">
+
+  <!-- HEADER -->
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-3xl font-bold text-amber-400">Withdraw Funds</h1>
+    <a href="invest.html" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg">
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- CURRENT BALANCE -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-6">
+    <p class="text-gray-400 text-sm mb-2">Available Balance</p>
+    <h2 class="text-4xl font-bold text-amber-400">$<span id="availableBalance">0.00</span></h2>
+  </div>
+
+  <!-- WITHDRAWAL FORM -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-6">
+    <h2 class="text-2xl font-bold mb-6">Withdraw Funds</h2>
+
+    <!-- WITHDRAWAL AMOUNT -->
+    <div class="mb-6">
+      <label class="block text-gray-400 text-sm mb-2">Withdrawal Amount (USD)</label>
+      <div class="flex gap-2">
+        <input id="withdrawAmount" type="number" placeholder="Enter amount" min="1" step="0.01"
+          class="flex-1 p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+        <span class="text-2xl font-bold text-amber-400 flex items-center">$</span>
+      </div>
+      <p class="text-gray-500 text-xs mt-2">Minimum withdrawal: $100</p>
+    </div>
+
+    <!-- WITHDRAWAL METHOD -->
+    <div class="mb-6">
+      <label class="block text-gray-400 text-sm mb-2">Withdrawal Method</label>
+      <select id="withdrawalMethod" class="w-full p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+        <option value="">Select a withdrawal method</option>
+        <option value="bank_transfer">Bank Transfer</option>
+        <option value="credit_card">Credit Card</option>
+        <option value="crypto">Cryptocurrency</option>
+        <option value="wire_transfer">Wire Transfer</option>
+      </select>
+    </div>
+
+    <!-- WITHDRAWAL DETAILS -->
+    <div id="withdrawalDetails" class="mb-6 hidden">
+      <label class="block text-gray-400 text-sm mb-2">Withdrawal Details</label>
+      <input id="withdrawalInfo" type="text" placeholder="Enter withdrawal information (account number, wallet address, etc.)"
+        class="w-full p-3 bg-gray-700 rounded-lg outline-none border border-gray-600 focus:border-amber-400 text-white">
+    </div>
+
+    <!-- ERROR MESSAGE -->
+    <div id="errorMessage" class="hidden mb-4 p-3 bg-red-900 border border-red-700 rounded-lg text-red-200 text-sm"></div>
+
+    <!-- WITHDRAWAL BUTTON -->
+    <button onclick="processWithdrawal()"
+      class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-lg transition" id="withdrawBtn">
+      Confirm Withdrawal
+    </button>
+  </div>
+
+  <!-- WITHDRAWAL INFO -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+    <h2 class="text-2xl font-bold mb-4">Withdrawal Information</h2>
+    <div class="space-y-3 text-gray-400 text-sm">
+      <p>✓ Withdrawals are processed within 1-3 business days</p>
+      <p>✓ Minimum withdrawal: $100</p>
+      <p>✓ No hidden fees or charges</p>
+      <p>✓ All transactions are secure and encrypted</p>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+let currentUser = null;
+let userProfile = null;
+
+async function initPage() {
+  try {
+    // Check authentication
+    const isAuth = await supabaseAuth.isAuthenticated();
+    if (!isAuth) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get current user
+    const user = await supabaseAuth.getCurrentUser();
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get user profile
+    userProfile = await supabaseAuth.getUserProfile(user.id);
+    currentUser = user;
+
+    // Display available balance
+    document.getElementById("availableBalance").textContent = userProfile.balance.toFixed(2);
+
+  } catch (err) {
+    console.error("Init error:", err);
+    window.location.href = "login.html";
+  }
+}
+
+// Show/hide withdrawal details based on selected method
+document.getElementById("withdrawalMethod").addEventListener("change", function() {
+  const detailsDiv = document.getElementById("withdrawalDetails");
+  if (this.value) {
+    detailsDiv.classList.remove("hidden");
+  } else {
+    detailsDiv.classList.add("hidden");
+  }
+});
+
+async function processWithdrawal() {
+  try {
+    const amount = parseFloat(document.getElementById("withdrawAmount").value);
+    const withdrawalMethod = document.getElementById("withdrawalMethod").value;
+    const errorDiv = document.getElementById("errorMessage");
+    const withdrawBtn = document.getElementById("withdrawBtn");
+
+    errorDiv.classList.add("hidden");
+
+    // Validation
+    if (!amount || amount <= 0) {
+      showError("Please enter a valid amount");
+      return;
+    }
+
+    if (amount < 100) {
+      showError("Minimum withdrawal is $100");
+      return;
+    }
+
+    if (amount > userProfile.balance) {
+      showError("Insufficient balance for this withdrawal");
+      return;
+    }
+
+    if (!withdrawalMethod) {
+      showError("Please select a withdrawal method");
+      return;
+    }
+
+    // Disable button during processing
+    withdrawBtn.disabled = true;
+    withdrawBtn.textContent = "Processing...";
+
+    // Simulate withdrawal processing
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Update user balance
+    const newBalance = userProfile.balance - amount;
+    await supabaseAuth.updateBalance(currentUser.id, newBalance);
+
+    // Create transaction record
+    await supabaseAuth.createTransaction(currentUser.id, 'withdrawal', amount, {
+      withdrawal_method: withdrawalMethod,
+      status: 'pending'
+    });
+
+    // Update local profile
+    userProfile.balance = newBalance;
+
+    // Show success and redirect
+    alert(`Withdrawal of $${amount.toFixed(2)} initiated! ✅\nYour funds will be transferred within 1-3 business days.`);
+    window.location.href = "invest.html";
+
+  } catch (err) {
+    console.error("Withdrawal error:", err);
+    showError("Withdrawal failed: " + err.message);
+    document.getElementById("withdrawBtn").disabled = false;
+    document.getElementById("withdrawBtn").textContent = "Confirm Withdrawal";
+  }
+}
+
+function showError(message) {
+  const errorDiv = document.getElementById("errorMessage");
+  errorDiv.textContent = message;
+  errorDiv.classList.remove("hidden");
+}
+
+window.addEventListener("load", initPage);
+</script>
+
+</body>
+</html>

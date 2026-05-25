@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Apex Wealth</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{
+background: radial-gradient(circle at top, #111827, #05070a);
+font-family: Arial;
+}
+</style>
+
+<!-- Firebase Libraries -->
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js"></script>
+
+</head>
+
+<body class="flex items-center justify-center min-h-screen text-white p-4">
+
+<div class="bg-gray-900 w-full max-w-sm p-6 sm:p-8 rounded-2xl shadow-lg">
+
+<h2 class="text-2xl sm:text-3xl font-bold mb-2 text-center">Welcome Back</h2>
+<p class="text-gray-400 text-sm text-center mb-6">Login to your account</p>
+
+<!-- EMAIL -->
+<input id="email" type="email" placeholder="Email"
+class="w-full p-3 mb-3 bg-gray-800 rounded-lg outline-none border border-transparent focus:border-amber-400">
+
+<!-- PASSWORD -->
+<input id="password" type="password" placeholder="Password"
+class="w-full p-3 mb-5 bg-gray-800 rounded-lg outline-none border border-transparent focus:border-amber-400">
+
+<!-- LOGIN BUTTON -->
+<button onclick="firebaseLogin()"
+class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold p-3 rounded-lg transition">
+Login
+</button>
+
+<!-- ERROR MESSAGE -->
+<p id="errorMsg" class="text-red-400 text-sm mt-3 text-center"></p>
+
+<!-- LOADING INDICATOR -->
+<p id="loadingMsg" class="text-blue-400 text-sm mt-3 text-center"></p>
+
+<p class="text-sm text-center mt-4 text-gray-400">
+Don't have an account?
+<a href="signup-firebase.html" class="text-amber-400 hover:underline">Sign up</a>
+</p>
+
+</div>
+
+<script>
+
+// Firebase Configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDemoKey123456789_REPLACE_WITH_YOUR_KEY",
+  authDomain: "invest-app-demo.firebaseapp.com",
+  projectId: "invest-app-demo",
+  storageBucket: "invest-app-demo.appspot.com",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef1234567890"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+// Backend API URL
+const API_BASE_URL = 'http://localhost:5001/api';
+
+// ============================================
+// FIREBASE LOGIN FUNCTION
+// ============================================
+async function firebaseLogin(){
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errorMsg = document.getElementById("errorMsg");
+    const loadingMsg = document.getElementById("loadingMsg");
+
+    // Clear messages
+    errorMsg.innerText = "";
+    loadingMsg.innerText = "";
+
+    // Validate inputs
+    if(!email || !password){
+      errorMsg.innerText = "Please fill all fields";
+      return;
+    }
+
+    // Show loading
+    loadingMsg.innerText = "Logging in...";
+
+    // Firebase Login
+    const userCredential = await auth.signInWithEmailAndPassword(email, password);
+    const user = userCredential.user;
+
+    // Save user to localStorage (for compatibility with existing code)
+    const userObj = {
+      uid: user.uid,
+      email: user.email,
+      name: user.displayName || 'User',
+      balance: 0,
+      invested: 0,
+      growth: 0
+    };
+
+    localStorage.setItem("currentUser", JSON.stringify(userObj));
+
+    // Send login notification to backend
+    try {
+      await fetch(`${API_BASE_URL}/auth/login-notification`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: user.email,
+          name: user.displayName || 'User',
+          timestamp: new Date().toLocaleString()
+        })
+      });
+      console.log('✅ Login notification sent');
+    } catch (notifError) {
+      console.warn('⚠️ Could not send notification:', notifError);
+    }
+
+    loadingMsg.innerText = "Login successful ✅";
+    
+    // Redirect to dashboard
+    setTimeout(() => {
+      window.location.href = "invest.html";
+    }, 1000);
+
+  } catch(error){
+    console.error('Login error:', error);
+    document.getElementById("errorMsg").innerText = "Login failed: " + error.message;
+    document.getElementById("loadingMsg").innerText = "";
+  }
+}
+
+// Check if user is already logged in
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    console.log('User already logged in, redirecting...');
+    window.location.href = "invest.html";
+  }
+});
+
+// Allow Enter key to login
+document.getElementById("password").addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    firebaseLogin();
+  }
+});
+
+</script>
+
+</body>
+</html>

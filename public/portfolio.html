@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio | Apex Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-4 md:p-8">
+
+<div class="max-w-7xl mx-auto">
+
+  <!-- HEADER -->
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-3xl font-bold text-amber-400">Portfolio</h1>
+    <a href="invest.html" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg">
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- PORTFOLIO STATS -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Balance</p>
+      <h3 class="text-3xl font-bold text-amber-400">$<span id="balance">0.00</span></h3>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Invested</p>
+      <h3 class="text-3xl font-bold text-green-400">$<span id="invested">0.00</span></h3>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Growth</p>
+      <h3 class="text-3xl font-bold text-blue-400">$<span id="growth">0.00</span></h3>
+    </div>
+
+  </div>
+
+  <!-- INVESTMENTS TABLE -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8">
+    <h2 class="text-2xl font-bold mb-4">Your Investments</h2>
+    <div id="investmentsContainer" class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-700">
+            <th class="text-left py-3 px-4">Plan Type</th>
+            <th class="text-left py-3 px-4">Amount</th>
+            <th class="text-left py-3 px-4">Status</th>
+            <th class="text-left py-3 px-4">Date</th>
+          </tr>
+        </thead>
+        <tbody id="investmentsList">
+          <tr>
+            <td colspan="4" class="text-center py-4 text-gray-400">Loading investments...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS TABLE -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+    <h2 class="text-2xl font-bold mb-4">Transaction History</h2>
+    <div id="transactionsContainer" class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-700">
+            <th class="text-left py-3 px-4">Type</th>
+            <th class="text-left py-3 px-4">Amount</th>
+            <th class="text-left py-3 px-4">Status</th>
+            <th class="text-left py-3 px-4">Date</th>
+          </tr>
+        </thead>
+        <tbody id="transactionsList">
+          <tr>
+            <td colspan="4" class="text-center py-4 text-gray-400">Loading transactions...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+let currentUser = null;
+let userProfile = null;
+
+async function initPage() {
+  try {
+    // Check authentication
+    const isAuth = await supabaseAuth.isAuthenticated();
+    if (!isAuth) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get current user
+    const user = await supabaseAuth.getCurrentUser();
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get user profile
+    userProfile = await supabaseAuth.getUserProfile(user.id);
+    currentUser = user;
+
+    // Update stats
+    document.getElementById("balance").textContent = userProfile.balance.toFixed(2);
+    document.getElementById("invested").textContent = userProfile.invested.toFixed(2);
+    document.getElementById("growth").textContent = userProfile.growth.toFixed(2);
+
+    // Load investments
+    await loadInvestments();
+
+    // Load transactions
+    await loadTransactions();
+
+  } catch (err) {
+    console.error("Init error:", err);
+    window.location.href = "login.html";
+  }
+}
+
+async function loadInvestments() {
+  try {
+    const investments = await supabaseAuth.getUserInvestments(currentUser.id);
+    const tbody = document.getElementById("investmentsList");
+    
+    if (investments.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-400">No investments yet</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = investments.map(inv => `
+      <tr class="border-b border-gray-700 hover:bg-gray-700">
+        <td class="py-3 px-4 capitalize">${inv.plan_type}</td>
+        <td class="py-3 px-4">$${parseFloat(inv.amount).toFixed(2)}</td>
+        <td class="py-3 px-4"><span class="bg-green-900 text-green-200 px-2 py-1 rounded text-xs">${inv.status}</span></td>
+        <td class="py-3 px-4">${new Date(inv.created_at).toLocaleDateString()}</td>
+      </tr>
+    `).join('');
+
+  } catch (err) {
+    console.error("Load investments error:", err);
+    document.getElementById("investmentsList").innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-400">Error loading investments</td></tr>';
+  }
+}
+
+async function loadTransactions() {
+  try {
+    const transactions = await supabaseAuth.getUserTransactions(currentUser.id);
+    const tbody = document.getElementById("transactionsList");
+    
+    if (transactions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-400">No transactions yet</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = transactions.map(txn => `
+      <tr class="border-b border-gray-700 hover:bg-gray-700">
+        <td class="py-3 px-4 capitalize">${txn.type}</td>
+        <td class="py-3 px-4">$${parseFloat(txn.amount).toFixed(2)}</td>
+        <td class="py-3 px-4"><span class="bg-green-900 text-green-200 px-2 py-1 rounded text-xs">${txn.status}</span></td>
+        <td class="py-3 px-4">${new Date(txn.created_at).toLocaleDateString()}</td>
+      </tr>
+    `).join('');
+
+  } catch (err) {
+    console.error("Load transactions error:", err);
+    document.getElementById("transactionsList").innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-400">Error loading transactions</td></tr>';
+  }
+}
+
+window.addEventListener("load", initPage);
+</script>
+
+</body>
+</html>

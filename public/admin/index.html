@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Apex Wealth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 1rem;
+        }
+
+        .gradient-border {
+            position: relative;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            padding: 1px;
+        }
+
+        .gradient-border > div {
+            background: #0a0a0a;
+            border-radius: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            color: #000;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .sidebar-link {
+            transition: all 0.2s ease;
+            color: #94a3b8;
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.05);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050505;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 border-r border-white/5 flex flex-col hidden md:flex">
+        <div class="p-8">
+            <div class="flex items-center space-x-3">
+                <div class="h-8 w-8 bg-amber-500 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-shield-halved text-black text-sm"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight">Admin <span class="text-amber-500">Panel</span></span>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2">
+            <a href="#" class="sidebar-link active flex items-center space-x-3 p-3 rounded-xl" onclick="showSection('overview')">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>Overview</span>
+            </a>
+            <a href="#" class="sidebar-link flex items-center space-x-3 p-3 rounded-xl" onclick="showSection('users')">
+                <i class="fas fa-users w-5"></i>
+                <span>User Management</span>
+            </a>
+            <a href="#" class="sidebar-link flex items-center space-x-3 p-3 rounded-xl" onclick="showSection('transactions')">
+                <i class="fas fa-exchange-alt w-5"></i>
+                <span>All Activities</span>
+            </a>
+            <a href="#" class="sidebar-link flex items-center space-x-3 p-3 rounded-xl" onclick="showSection('investments')">
+                <i class="fas fa-coins w-5"></i>
+                <span>Investments</span>
+            </a>
+        </nav>
+
+        <div class="p-6 border-t border-white/5">
+            <button onclick="logout()" class="flex items-center space-x-3 text-slate-400 hover:text-red-400 transition w-full">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Sign Out</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- Top Nav -->
+        <header class="h-16 border-b border-white/5 flex items-center justify-between px-8 bg-black/50 backdrop-blur-md sticky top-0 z-10">
+            <h2 id="sectionTitle" class="text-lg font-semibold">Overview</h2>
+            <div class="flex items-center space-x-4">
+                <div class="text-right mr-4">
+                    <div class="text-sm font-medium">Administrator</div>
+                    <div class="text-xs text-slate-500">Full Access</div>
+                </div>
+                <div class="h-10 w-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                    <i class="fas fa-user-shield text-amber-500"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="p-8 overflow-y-auto">
+            
+            <!-- OVERVIEW SECTION -->
+            <div id="overviewSection" class="space-y-8">
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="glass-panel p-6">
+                        <div class="text-slate-400 text-xs uppercase tracking-wider mb-2">Total Users</div>
+                        <div class="flex items-end justify-between">
+                            <div id="statTotalUsers" class="text-3xl font-bold">0</div>
+                            <div class="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                <i class="fas fa-users text-blue-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6">
+                        <div class="text-slate-400 text-xs uppercase tracking-wider mb-2">Total Balance</div>
+                        <div class="flex items-end justify-between">
+                            <div id="statTotalBalance" class="text-3xl font-bold">$0</div>
+                            <div class="h-10 w-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+                                <i class="fas fa-wallet text-green-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6">
+                        <div class="text-slate-400 text-xs uppercase tracking-wider mb-2">Active Investments</div>
+                        <div class="flex items-end justify-between">
+                            <div id="statTotalInvestments" class="text-3xl font-bold">0</div>
+                            <div class="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                                <i class="fas fa-coins text-amber-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6">
+                        <div class="text-slate-400 text-xs uppercase tracking-wider mb-2">Pending Actions</div>
+                        <div class="flex items-end justify-between">
+                            <div id="statPending" class="text-3xl font-bold">0</div>
+                            <div class="h-10 w-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                                <i class="fas fa-clock text-red-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Table -->
+                <div class="glass-panel overflow-hidden">
+                    <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                        <h3 class="font-bold">Recent Global Activity</h3>
+                        <button onclick="refreshData()" class="text-amber-500 text-sm hover:underline">
+                            <i class="fas fa-sync-alt mr-1"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-white/5">
+                                    <th class="px-6 py-4 font-medium">User</th>
+                                    <th class="px-6 py-4 font-medium">Type</th>
+                                    <th class="px-6 py-4 font-medium">Amount</th>
+                                    <th class="px-6 py-4 font-medium">Status</th>
+                                    <th class="px-6 py-4 font-medium text-right">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentActivityList">
+                                <!-- Activity items will be injected here -->
+                                <tr>
+                                    <td colspan="5" class="px-6 py-12 text-center text-slate-500">
+                                        <i class="fas fa-spinner fa-spin mr-2"></i> Loading activities...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- USERS SECTION -->
+            <div id="usersSection" class="space-y-6 hidden">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Manage Users</h3>
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                        <input type="text" id="userSearch" placeholder="Search by email or name..." 
+                               class="bg-white/5 border border-white/10 rounded-lg py-2 pl-10 pr-4 w-64 focus:outline-none focus:border-amber-500/50">
+                    </div>
+                </div>
+                
+                <div class="glass-panel overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-white/5">
+                                    <th class="px-6 py-4 font-medium">Name / Email</th>
+                                    <th class="px-6 py-4 font-medium text-right">Balance</th>
+                                    <th class="px-6 py-4 font-medium text-right">Invested</th>
+                                    <th class="px-6 py-4 font-medium text-center">Joined</th>
+                                    <th class="px-6 py-4 font-medium text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userList">
+                                <!-- Users will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANSACTIONS SECTION -->
+            <div id="transactionsSection" class="hidden">
+                <div class="glass-panel overflow-hidden">
+                    <div class="p-6 border-b border-white/5">
+                        <h3 class="font-bold">Full Activity History</h3>
+                    </div>
+                    <div id="fullActivityList" class="overflow-x-auto">
+                        <!-- Similar to recent activity but full list -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="glass-panel w-full max-w-md overflow-hidden">
+            <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                <h3 class="font-bold">Edit User Balance</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="text-xs text-slate-400 uppercase tracking-widest block mb-2">User</label>
+                    <div id="editUserEmail" class="text-lg font-medium">user@example.com</div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs text-slate-400 uppercase tracking-widest block mb-2">Balance ($)</label>
+                        <input type="number" id="editBalance" class="w-full bg-white/5 border border-white/10 rounded-lg p-3 focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 uppercase tracking-widest block mb-2">Invested ($)</label>
+                        <input type="number" id="editInvested" class="w-full bg-white/5 border border-white/10 rounded-lg p-3 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+                <button onclick="saveUserChanges()" class="btn-primary w-full py-3 rounded-lg font-bold mt-4">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+    <script>
+        // Simple section switcher
+        function showSection(id) {
+            document.getElementById('overviewSection').classList.add('hidden');
+            document.getElementById('usersSection').classList.add('hidden');
+            document.getElementById('transactionsSection').classList.add('hidden');
+            
+            document.getElementById(id + 'Section').classList.remove('hidden');
+            document.getElementById('sectionTitle').textContent = id.charAt(0).toUpperCase() + id.slice(1);
+            
+            // Update sidebar active state
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.textContent.toLowerCase().includes(id)) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('editUserModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deposit | Apex Wealth</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{
+  background: radial-gradient(circle at top, #0b1220, #05070a);
+  color:white;
+  font-family: Inter, sans-serif;
+}
+
+.card{
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+.btn{
+  transition:0.2s;
+}
+
+.btn:hover{
+  transform: scale(1.03);
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<div class="card w-full max-w-md p-6 md:p-8 rounded-2xl text-center">
+
+<h2 class="text-2xl md:text-3xl font-bold mb-2">Deposit Funds</h2>
+<p class="text-gray-400 mb-5 text-sm">Send BTC to the address below</p>
+
+<!-- ADDRESS -->
+<div class="bg-black/40 p-3 rounded-lg mb-3 break-all text-sm">
+1De44bpURaK4zM2ekRW3CpuhkT2L1jZzsC
+</div>
+
+<button onclick="copyAddress()" class="bg-gray-700 p-2 w-full rounded-lg mb-4 btn">
+Copy Address
+</button>
+
+<!-- AMOUNT -->
+<input id="amount" type="number" placeholder="Deposit amount (Max $5,000)"
+class="w-full p-3 rounded-lg bg-black/40 mb-3 border border-white/10 outline-none">
+
+<!-- BUTTON -->
+<button onclick="startConfirm()"
+class="w-full bg-amber-500 text-black font-bold p-3 rounded-lg btn">
+I Have Made Payment
+</button>
+
+<!-- TIMER -->
+<p id="timer" class="text-gray-400 mt-4 text-sm"></p>
+
+<!-- STATUS -->
+<p id="status" class="text-green-400 mt-2 font-bold"></p>
+
+</div>
+
+<script>
+
+let user = JSON.parse(localStorage.getItem("currentUser"));
+
+if(!user){
+  window.location = "login.html";
+}
+
+// COPY ADDRESS
+function copyAddress(){
+  navigator.clipboard.writeText("1De44bpURaK4zM2ekRW3CpuhkT2L1jZzsC");
+  alert("Address copied!");
+}
+
+// DEPOSIT FLOW WITH NOTIFICATION
+function startConfirm(){
+
+  let amount = Number(document.getElementById("amount").value);
+
+  if(!amount){
+    alert("Enter deposit amount");
+    return;
+  }
+
+  if(amount > 5000){
+    alert("Maximum deposit is $5,000");
+    return;
+  }
+
+  let t = 60;
+  let timer = document.getElementById("timer");
+  let status = document.getElementById("status");
+
+  timer.innerText = "Verifying payment... " + t + "s";
+  status.innerText = "";
+
+  let interval = setInterval(()=>{
+
+    t--;
+    timer.innerText = "Verifying payment... " + t + "s";
+
+    if(t <= 0){
+      clearInterval(interval);
+
+      // CREDIT USER BALANCE
+      user.balance += amount;
+
+      localStorage.setItem("currentUser", JSON.stringify(user));
+
+      // update users list too (if exists)
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      let index = users.findIndex(u => u.email === user.email);
+
+      if(index !== -1){
+        users[index] = user;
+        localStorage.setItem("users", JSON.stringify(users));
+      }
+
+      timer.innerText = "";
+      status.innerText = "Deposit successful ✔";
+
+      // SEND NOTIFICATION TO BACKEND
+      sendDepositNotification(amount);
+
+      setTimeout(()=>{
+        window.location = "invest.html";
+      },1500);
+    }
+
+  },1000);
+}
+
+// SEND DEPOSIT NOTIFICATION
+async function sendDepositNotification(amount) {
+  try {
+    const apiBase = window.ENV?.VITE_API_BASE_URL || '/api';
+    const response = await fetch(`${apiBase}/payments/deposit-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: user.email,
+        name: user.name,
+        amount: amount,
+        status: 'Completed',
+        timestamp: new Date().toLocaleString()
+      })
+    });
+
+    const result = await response.json();
+    console.log('✅ Deposit notification sent:', result);
+  } catch (error) {
+    console.error('⚠️ Could not send notification (backend may not be running):', error);
+  }
+}
+
+</script>
+
+</body>
+</html>

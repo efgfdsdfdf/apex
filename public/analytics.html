@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics | Apex Wealth</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-4 md:p-8">
+
+<div class="max-w-7xl mx-auto">
+
+  <!-- HEADER -->
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-3xl font-bold text-amber-400">Analytics</h1>
+    <a href="invest.html" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg">
+      Back to Dashboard
+    </a>
+  </div>
+
+  <!-- STATS OVERVIEW -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Balance</p>
+      <h3 class="text-3xl font-bold text-amber-400">$<span id="balance">0.00</span></h3>
+      <p class="text-gray-500 text-xs mt-2">Available funds</p>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Invested</p>
+      <h3 class="text-3xl font-bold text-green-400">$<span id="invested">0.00</span></h3>
+      <p class="text-gray-500 text-xs mt-2">Active investments</p>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <p class="text-gray-400 text-sm mb-2">Total Growth</p>
+      <h3 class="text-3xl font-bold text-blue-400">$<span id="growth">0.00</span></h3>
+      <p class="text-gray-500 text-xs mt-2">Earnings</p>
+    </div>
+
+  </div>
+
+  <!-- CHART SECTION -->
+  <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 mb-8">
+    <h2 class="text-2xl font-bold mb-4">Portfolio Growth</h2>
+    <canvas id="growthChart"></canvas>
+  </div>
+
+  <!-- INVESTMENT BREAKDOWN -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <h2 class="text-2xl font-bold mb-4">Investment Distribution</h2>
+      <canvas id="investmentChart"></canvas>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+      <h2 class="text-2xl font-bold mb-4">Transaction Summary</h2>
+      <div id="transactionSummary" class="space-y-3">
+        <div class="flex justify-between">
+          <span class="text-gray-400">Total Deposits:</span>
+          <span class="font-bold">$<span id="totalDeposits">0.00</span></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Total Withdrawals:</span>
+          <span class="font-bold">$<span id="totalWithdrawals">0.00</span></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Total Investments:</span>
+          <span class="font-bold">$<span id="totalInvestments">0.00</span></span>
+        </div>
+        <hr class="border-gray-700 my-3">
+        <div class="flex justify-between text-lg">
+          <span class="text-gray-300">Net Change:</span>
+          <span class="font-bold text-green-400">$<span id="netChange">0.00</span></span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+let currentUser = null;
+let userProfile = null;
+let growthChart = null;
+let investmentChart = null;
+
+async function initPage() {
+  try {
+    // Check authentication
+    const isAuth = await supabaseAuth.isAuthenticated();
+    if (!isAuth) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get current user
+    const user = await supabaseAuth.getCurrentUser();
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    // Get user profile
+    userProfile = await supabaseAuth.getUserProfile(user.id);
+    currentUser = user;
+
+    // Update stats
+    document.getElementById("balance").textContent = userProfile.balance.toFixed(2);
+    document.getElementById("invested").textContent = userProfile.invested.toFixed(2);
+    document.getElementById("growth").textContent = userProfile.growth.toFixed(2);
+
+    // Load and display analytics
+    await loadAnalytics();
+
+  } catch (err) {
+    console.error("Init error:", err);
+    window.location.href = "login.html";
+  }
+}
+
+async function loadAnalytics() {
+  try {
+    // Get transactions and investments
+    const transactions = await supabaseAuth.getUserTransactions(currentUser.id, 100);
+    const investments = await supabaseAuth.getUserInvestments(currentUser.id);
+
+    // Calculate transaction summary
+    let totalDeposits = 0;
+    let totalWithdrawals = 0;
+    let totalInvestments = 0;
+
+    transactions.forEach(txn => {
+      if (txn.type === 'deposit') totalDeposits += parseFloat(txn.amount);
+      if (txn.type === 'withdrawal') totalWithdrawals += parseFloat(txn.amount);
+      if (txn.type === 'investment') totalInvestments += parseFloat(txn.amount);
+    });
+
+    const netChange = totalDeposits - totalWithdrawals;
+
+    document.getElementById("totalDeposits").textContent = totalDeposits.toFixed(2);
+    document.getElementById("totalWithdrawals").textContent = totalWithdrawals.toFixed(2);
+    document.getElementById("totalInvestments").textContent = totalInvestments.toFixed(2);
+    document.getElementById("netChange").textContent = netChange.toFixed(2);
+
+    // Create growth chart
+    createGrowthChart();
+
+    // Create investment distribution chart
+    createInvestmentChart(investments);
+
+  } catch (err) {
+    console.error("Load analytics error:", err);
+  }
+}
+
+function createGrowthChart() {
+  const ctx = document.getElementById("growthChart").getContext("2d");
+  
+  if (growthChart) growthChart.destroy();
+
+  growthChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: ["Start", "Current", "Projected"],
+      datasets: [{
+        label: "Portfolio Value",
+        data: [userProfile.balance, userProfile.balance + userProfile.invested, userProfile.balance + userProfile.invested + userProfile.growth],
+        borderColor: "#fbbf24",
+        backgroundColor: "rgba(251, 191, 36, 0.1)",
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: "#fbbf24",
+        pointBorderColor: "#fff",
+        pointRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: "#374151" },
+          ticks: { color: "#9ca3af" }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: "#9ca3af" }
+        }
+      }
+    }
+  });
+}
+
+function createInvestmentChart(investments) {
+  const ctx = document.getElementById("investmentChart").getContext("2d");
+  
+  if (investmentChart) investmentChart.destroy();
+
+  // Group investments by plan type
+  const planTotals = {};
+  investments.forEach(inv => {
+    if (!planTotals[inv.plan_type]) {
+      planTotals[inv.plan_type] = 0;
+    }
+    planTotals[inv.plan_type] += parseFloat(inv.amount);
+  });
+
+  const labels = Object.keys(planTotals).map(p => p.charAt(0).toUpperCase() + p.slice(1));
+  const data = Object.values(planTotals);
+  const colors = ["#fbbf24", "#10b981", "#3b82f6"];
+
+  investmentChart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: colors.slice(0, labels.length),
+        borderColor: "#1f2937",
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { color: "#d1d5db" }
+        }
+      }
+    }
+  });
+}
+
+window.addEventListener("load", initPage);
+</script>
+
+</body>
+</html>

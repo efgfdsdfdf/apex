@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Standard Plan</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+
+<body class="bg-black text-white p-6">
+
+<div class="text-xl font-bold text-amber-400 mb-4">Standard Plan</div>
+
+<div class="bg-white/5 p-5 rounded-xl">
+<p>Min: $200</p>
+<p>Max: $999</p>
+<p>Weekly ROI: 8%</p>
+<p>Monthly ROI: 35%</p>
+
+<input id="amt" class="w-full p-3 mt-4 text-black" placeholder="Enter amount">
+
+<button onclick="invest()" class="bg-amber-500 text-black w-full p-3 mt-3 rounded-lg">
+Invest
+</button>
+</div>
+
+<script>
+function invest(){
+let u = JSON.parse(localStorage.getItem("currentUser"));
+let a = Number(amt.value);
+
+if(a < 200) return alert("Min $200");
+if(a > 999) return alert("Max $999");
+if(a > u.balance) return alert("Insufficient balance");
+
+u.balance -= a;
+u.invested += a;
+u.weekly = (u.weekly||0) + a*0.08;
+u.monthly = (u.monthly||0) + a*0.35;
+
+localStorage.setItem("currentUser", JSON.stringify(u));
+alert("Invested!");
+window.location="invest.html";
+}
+</script>
+
+</body>
+</html>

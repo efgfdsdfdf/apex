@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Apex Wealth</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{
+background: radial-gradient(circle at top, #111827, #05070a);
+font-family: Arial;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
+
+<body class="flex items-center justify-center min-h-screen text-white p-4">
+
+<div class="bg-gray-900 w-full max-w-sm p-6 sm:p-8 rounded-2xl shadow-lg">
+
+<h2 class="text-2xl sm:text-3xl font-bold mb-2 text-center">Welcome Back</h2>
+<p class="text-gray-400 text-sm text-center mb-6">Login to your account</p>
+
+<!-- EMAIL -->
+<input id="email" type="email" placeholder="Email"
+class="w-full p-3 mb-3 bg-gray-800 rounded-lg outline-none border border-transparent focus:border-amber-400">
+
+<!-- PASSWORD -->
+<input id="password" type="password" placeholder="Password"
+class="w-full p-3 mb-5 bg-gray-800 rounded-lg outline-none border border-transparent focus:border-amber-400">
+
+<!-- ERROR MESSAGE -->
+<div id="errorMessage" class="hidden mb-4 p-3 bg-red-900 border border-red-700 rounded-lg text-red-200 text-sm"></div>
+
+<!-- LOGIN BUTTON -->
+<button onclick="login()"
+class="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold p-3 rounded-lg transition" id="loginBtn">
+Login
+</button>
+
+<p class="text-sm text-center mt-4 text-gray-400">
+Don't have an account?
+<a href="signup.html" class="text-amber-400 hover:underline">Sign up</a>
+</p>
+
+</div>
+
+<script type="module" src="js/supabaseAuth.js"></script>
+
+<script>
+async function login(){
+  try {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errorDiv = document.getElementById("errorMessage");
+    const loginBtn = document.getElementById("loginBtn");
+
+    errorDiv.classList.add("hidden");
+
+    if(!email || !password){
+      showError("Please fill all fields");
+      return;
+    }
+
+    // Disable button during login
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Logging in...";
+
+    // Supabase Login
+    const { data, error } = await supabaseAuth.signIn(email, password);
+
+    if (error) {
+      showError("Login failed: " + error.message);
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Login";
+      return;
+    }
+
+    // Get user profile
+    const profile = await supabaseAuth.getUserProfile(data.user.id);
+    
+    // Save to localStorage for quick access
+    localStorage.setItem("currentUser", JSON.stringify({
+      id: data.user.id,
+      email: data.user.email,
+      name: profile.full_name,
+      balance: profile.balance,
+      invested: profile.invested,
+      growth: profile.growth,
+    }));
+
+    localStorage.setItem("userProfile", JSON.stringify(profile));
+
+    // Redirect to dashboard with a small delay so logs can be seen
+    console.log('🚀 Login success! Redirecting in 1s...');
+    setTimeout(() => {
+      window.location.href = "invest.html";
+    }, 1000);
+
+  } catch(err){
+    console.error("❌ Login error:", err);
+    showError("Something went wrong. Check console.");
+    document.getElementById("loginBtn").disabled = false;
+    document.getElementById("loginBtn").textContent = "Login";
+  }
+}
+
+function showError(message) {
+  const errorDiv = document.getElementById("errorMessage");
+  errorDiv.textContent = message;
+  errorDiv.classList.remove("hidden");
+}
+
+// Allow Enter key to submit
+document.getElementById("password").addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    login();
+  }
+});
+</script>
+
+</body>
+</html>
