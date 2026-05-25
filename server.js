@@ -241,11 +241,16 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'Server is running', timestamp: new Date().toISOString() });
 });
 
-const PORT = process.env.PORT || 5000;
+// Export the Express app for serverless platforms like Vercel
+module.exports = app;
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📂 Project Root: ${__dirname}`);
-  console.log(`📧 Supabase Integration Active`);
-  console.log(`👮 Global Admins: ${getAdminEmails().join(', ')}`);
-});
+// Start a local server only when running directly with Node
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`📂 Project Root: ${__dirname}`);
+    console.log(`📧 Supabase Integration Active`);
+    console.log(`👮 Global Admins: ${getAdminEmails().join(', ')}`);
+  });
+}
